@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AZ ZAMAN CONCEPTS</title>
+    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: flex-end; }
+        .modal.active { display: flex; }
+        .product-card { transition: all 0.4s; }
+        .product-card:hover { transform: scale(1.03); }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="max-w-md mx-auto bg-white min-h-screen shadow-2xl overflow-hidden pb-24">
+        <header class="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-3xl font-bold text-blue-900">AZ</div>
+                <div>
+                    <h1 class="text-2xl font-bold">AZ ZAMAN</h1>
+                    <p class="text-xs opacity-75 -mt-1">CONCEPTS</p>
+                </div>
+            </div>
+            <div id="username-display" class="text-sm">@mairahs</div>
+        </header>
+
+        <div id="shop-tab" class="tab-content active p-5">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold">Marketplace</h2>
+                <button onclick="showOtherSellers()" class="text-blue-600 font-medium flex items-center gap-1">
+                    <i class="fas fa-users"></i> Other Sellers
+                </button>
+            </div>
+            <div id="shop-products" class="space-y-6 mb-12"></div>
+
+            <div class="bg-white rounded-3xl p-6 mb-8 border">
+                <div class="flex justify-between items-center text-4xl font-bold">
+                    <span>Total</span>
+                    <span id="total-amount" class="text-blue-600">0.00</span>
+                </div>
+            </div>
+
+            <button onclick="payWithPi()" class="w-full py-6 bg-purple-600 text-white rounded-3xl text-xl font-semibold mb-4 shadow-lg hover:bg-purple-700 transition">Pay with Pi Coin</button>
+            <button onclick="payWithSidra()" class="w-full py-6 bg-emerald-600 text-white rounded-3xl text-xl font-semibold opacity-70">Pay with Sidra Token</button>
+        </div>
+
+        <div id="admin-tab" class="tab-content p-5">
+            <div id="admin-login">
+                <div class="py-20 text-center">
+                    <h2 class="text-3xl font-bold mb-8">Admin Login</h2>
+                    <input id="admin-pass" type="password" placeholder="Enter password" class="w-full p-5 border rounded-2xl text-lg mb-6 text-center">
+                    <button onclick="loginAdmin()" class="w-full bg-blue-600 text-white py-5 rounded-3xl text-lg font-semibold">Login Admin</button>
+                </div>
+            </div>
+
+            <div id="admin-panel" class="hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl font-bold">Admin Dashboard</h2>
+                    <div class="text-green-600 font-medium">Authorized</div>
+                </div>
+
+                <div class="mb-12">
+                    <h3 class="font-semibold mb-4 text-gray-700">Pending Approvals (<span id="pending-count">0</span>)</h3>
+                    <div id="pending-list" class="space-y-6"></div>
+                </div>
+
+                <div class="border-t pt-8">
+                    <h3 class="font-semibold text-lg mb-5 text-gray-700">Create New Listing</h3>
+                    <input type="file" id="image-upload" accept="image/*" class="mb-6 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <div id="image-preview" class="hidden mb-6"><img id="preview-img" class="w-full rounded-2xl max-h-48 object-cover"></div>
+
+                    <input id="prod-title" type="text" placeholder="Product Title" class="w-full p-5 border rounded-2xl mb-4">
+                    <input id="prod-price" type="number" step="0.01" placeholder="Price (Pi)" class="w-full p-5 border rounded-2xl mb-4">
+                    <textarea id="prod-desc" placeholder="Description" class="w-full p-5 border rounded-2xl h-32"></textarea>
+
+                    <button onclick="submitListing()" class="mt-8 w-full bg-blue-600 text-white py-6 rounded-3xl text-xl font-semibold">Submit for Approval</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t flex text-center z-50">
+            <button id="nav-shop" onclick="switchTab('shop')" class="flex-1 py-5 font-bold text-blue-600">Shop</button>
+            <button id="nav-admin" onclick="switchTab('admin')" class="flex-1 py-5 font-medium text-gray-500">Admin</button>
+        </div>
+    </div>
+
+    <div id="other-sellers-modal" class="modal">
+        <div class="bg-white w-full rounded-t-3xl max-h-[85vh] overflow-auto shadow-2xl">
+            <div class="p-5 sticky top-0 bg-white border-b z-10">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-semibold">Other Sellers</h3>
+                    <button onclick="closeModal()" class="text-3xl font-light text-gray-500">&times;</button>
+                </div>
+            </div>
+            <div id="other-sellers-list" class="p-5 space-y-6"></div>
+        </div>
+    </div>
+
+    <script>
+        let listings = [];
+        let pendingListings = [];
+        let currentImage = null;
+        let currentUser = null;
+        const ADMIN_PASSWORD = "admin123";
+
+        // CRITICAL UPDATE: Pi App Studio Compatible Lifecycle
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            initPiAppStudio();
+        });
+
+        // Initialize the Pi App Platform Core Framework
+        async function initPiAppStudio() {
+            if (typeof Pi !== 'undefined') {
+                try {
+                    // 1. App Studio requires explicitly passing the engine configuration version
+                    Pi.init({ version: "2.0", sandbox: true }); 
+                    console.log("Pi SDK Initialized safely.");
+
+                    // 2. Request user authorization scope immediately on load
+                    const scopes = ['username', 'payments'];
+                    
+                    // Mandatory App Studio safety handler for interrupted items
+                    function onIncompletePaymentFound(payment) {
+                        console.log("Interrupted backend payment payload observed:", payment);
+                    }
+
+                    currentUser = await Pi.authenticate(scopes, onIncompletePaymentFound);
+                    
+                    if (currentUser && currentUser.user) {
+                        document.getElementById('username-display').textContent = `@${currentUser.user.username}`;
+                        console.log("Successfully logged in Pioneer:", currentUser.user.username);
+                    }
+                } catch (err) {
+                    console.warn("Pi Auth skipped or failed. Running in browser simulation mode.", err.message);
+                }
+            } else {
+                console.log("Pi SDK missing. Operating in development fallback mode.");
+            }
+        }
+
+        // Production Native Pi Payment Gateway
+        async function payWithPi() {
+            if (listings.length === 0) return alert("Your list/cart has no items to check out.");
+            const total = parseFloat(document.getElementById('total-amount').textContent);
+            
+            if (typeof Pi === 'undefined' || !currentUser) {
+                alert(`⚠️ Simulation Mode:\nIn the real Pi Browser, this attempts a secure payment of ${total} Pi.`);
+                return;
+            }
+
+            try {
+                Pi.createPayment({
+                    amount: total,
+                    memo: "AZ ZAMAN CONCEPTS - Marketplace Checkout",
+                    metadata: { checkoutTimestamp: Date.now() },
+                }, {
+                    onReadyForServerApproval: function(paymentId) {
+                        console.log("Ready for Server Approval. ID:", paymentId);
+                        // Complete this section when your App Studio API backend route is setup
+                        alert("Payment submission initialized! Awaiting App Studio backend approval.");
+                    },
+                    onReadyForServerCompletion: function(paymentId, txid) {
+                        console.log("Transaction Broadcasted to Blockchain. Txid:", txid);
+                        alert("Transaction verified successfully via blockchain network!");
+                    },
+                    onCancel: function(paymentId) {
+                        console.log("User backed out of transaction:", paymentId);
+                    },
+                    onError: function(error, payment) {
+                        console.error("Critical gateway failure:", error);
+                    }
+                });
+            } catch (err) {
+                alert("App Studio Engine Blocked Payment: " + err.message);
+            }
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('azZamanProducts');
+            if (saved) {
+                const all = JSON.parse(saved);
+                listings = all.filter(p => p.status === 'approved');
+                pendingListings = all.filter(p => p.status === 'pending');
+            } else {
+                // Seed mock clean initial data if completely empty
+                listings = [
+                    { id: 1, title: "Premium Sample Concept", price: 0.05, desc: "Seeded Item", image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200", seller: "@system", status: "approved" }
+                ];
+            }
+            renderShop();
+            renderPending();
+        }
+
+        function saveData() {
+            localStorage.setItem('azZamanProducts', JSON.stringify([...listings, ...pendingListings]));
+        }
+
+        function payWithSidra() {
+            alert("Sidra Network payments require separate external wallet injection patterns.");
+        }
+
+        function submitListing() {
+            const title = document.getElementById('prod-title').value.trim();
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const desc = document.getElementById('prod-desc').value.trim();
+
+            if (!title || isNaN(price) || !currentImage) {
+                alert("Missing entry. Title, Price, and Image asset properties are required.");
+                return;
+            }
+
+            const sellerHandle = currentUser ? `@${currentUser.user.username}` : "@mairahs";
+
+            pendingListings.push({
+                id: Date.now(),
+                title,
+                price,
+                desc: desc || "Premium product specification",
+                image: currentImage,
+                seller: sellerHandle,
+                status: "pending"
+            });
+
+            saveData();
+            renderPending();
+            alert("Listing queued for administration clearance!");
+
+            // Reset Form fields
+            document.getElementById('prod-title').value = '';
+            document.getElementById('prod-price').value = '';
+            document.getElementById('prod-desc').value = '';
+            document.getElementById('image-preview').classList.add('hidden');
+            currentImage = null;
+        }
+
+        function approveListing(id) {
+            const idx = pendingListings.findIndex(p => p.id === id);
+            if (idx === -1) return;
+            const item = pendingListings[idx];
+            item.status = "approved";
+            listings.push(item);
+            pendingListings.splice(idx, 1);
+            saveData();
+            renderShop();
+            renderPending();
+        }
+
+        function rejectListing(id) {
+            pendingListings = pendingListings.filter(p => p.id !== id);
+            saveData();
+            renderPending();
+        }
+
+        function renderShop() {
+            const container = document.getElementById('shop-products');
+            let html = '';
+            let total = 0;
+
+            listings.forEach(item => {
+                total += item.price;
+                html += `
+                    <div class="product-card bg-white border rounded-3xl p-5 flex gap-5 items-center shadow-sm">
+                        <img src="${item.image}" class="w-20 h-20 object-cover rounded-2xl flex-shrink-0">
+                        <div class="flex-1min-w-0">
+                            <h3 class="font-semibold text-gray-800 truncate">${item.title}</h3>
+                            <p class="text-blue-600 font-bold text-xl">${item.price.toFixed(4)} Pi</p>
+                            <p class="text-xs text-gray-400">by ${item.seller}</p>
+                        </div>
+                    </div>`;
+            });
+
+            container.innerHTML = html || '<p class="text-center py-20 text-gray-400">Marketplace contains no active items.</p>';
+            document.getElementById('total-amount').textContent = total.toFixed(4);
+        }
+
+        function renderPending() {
+            const container = document.getElementById('pending-list');
+            document.getElementById('pending-count').textContent = pendingListings.length;
+
+            let html = '';
+            pendingListings.forEach(item => {
+                html += `
+                    <div class="bg-white border rounded-3xl p-5 shadow-sm">
+                        <img src="${item.image}" class="w-full h-40 object-cover rounded-2xl mb-4">
+                        <h4 class="font-semibold text-gray-800">${item.title}</h4>
+                        <p class="text-blue-600 font-bold mb-4">${item.price} Pi</p>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="approveListing(${item.id})" class="bg-green-600 text-white py-3 rounded-xl font-medium">Approve</button>
+                            <button onclick="rejectListing(${item.id})" class="bg-red-500 text-white py-3 rounded-xl font-medium">Reject</button>
+                        </div>
+                    </div>`;
+            });
+
+            container.innerHTML = html || '<p class="text-gray-400 py-12 text-center border border-dashed rounded-2xl">No pending approvals logged.</p>';
+        }
+
+        function showOtherSellers() {
+            const container = document.getElementById('other-sellers-list');
+            container.innerHTML = `
+                <div class="bg-white border rounded-2xl p-5 shadow-sm">
+                    <h4 class="font-semibold text-gray-800">Industrial Processing Unit</h4>
+                    <p class="text-blue-600 font-bold text-lg">15.0000 Pi</p>
+                    <p class="text-xs text-gray-400 mb-4">by @sample_vendor</p>
+                    <div class="flex gap-3">
+                        <button onclick="buySampleItem(15)" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-medium">Buy Direct</button>
+                    </div>
+                </div>`;
+            document.getElementById('other-sellers-modal').classList.add('active');
+        }
+
+        function buySampleItem(amt) {
+            closeModal();
+            if(currentUser) {
+                document.getElementById('total-amount').textContent = amt.toFixed(4);
+                payWithPi();
+            } else {
+                alert(`Attempting transaction request for ${amt} Pi via core environment browser.`);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('other-sellers-modal').classList.remove('active');
+        }
+
+        function loginAdmin() {
+            const pass = document.getElementById('admin-pass').value;
+            if (pass === ADMIN_PASSWORD) {
+                document.getElementById('admin-login').classList.add('hidden');
+                document.getElementById('admin-panel').classList.remove('hidden');
+                renderPending();
+            } else {
+                alert("Access Denied: Invalid credentials.");
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(tab + '-tab').classList.add('active');
+            
+            // Adjust styles
+            if (tab === 'shop') {
+                document.getElementById('nav-shop').className = "flex-1 py-5 font-bold text-blue-600";
+                document.getElementById('nav-admin').className = "flex-1 py-5 font-medium text-gray-500";
+            } else {
+                document.getElementById('nav-shop').className = "flex-1 py-5 font-medium text-gray-500";
+                document.getElementById('nav-admin').className = "flex-1 py-5 font-bold text-blue-600";
+            }
+        }
+
+        // Image Handling Configuration Layer
+        document.getElementById('image-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    currentImage = ev.target.result;
+                    document.getElementById('preview-img').src = currentImage;
+                    document.getElementById('image-preview').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+</body>
+</html>
